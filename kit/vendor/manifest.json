@@ -1,0 +1,26 @@
+{
+  "marked": {
+    "version": "18.2.0",
+    "license": "MIT",
+    "file": "kit/vendor/marked.js",
+    "licenseText": "kit/vendor/licenses/marked.txt"
+  },
+  "dompurify": {
+    "version": "3.4.17",
+    "license": "Apache-2.0 OR MPL-2.0",
+    "file": "kit/vendor/dompurify.js",
+    "licenseText": "kit/vendor/licenses/dompurify.txt"
+  },
+  "alpinejs": {
+    "version": "3.17.5",
+    "license": "MIT",
+    "file": "kit/vendor/alpine.js",
+    "licenseText": "kit/vendor/licenses/alpinejs.txt"
+  },
+  "highlight.js": {
+    "version": "11.12.0",
+    "license": "BSD-3-Clause",
+    "file": "kit/vendor/highlight.js",
+    "licenseText": "kit/vendor/licenses/highlight.js.txt"
+  }
+}

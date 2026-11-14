@@ -1,0 +1,89 @@
+schema_version: "1.0"
+
+extension:
+  id: "specview"
+  name: "specview"
+  version: "1.0.0"
+  description: "Review Spec Kit features in the browser: linked spec, plan and tasks, inline comments, agent findings to decide on — notes go back to your agent."
+  category: "visibility"
+  effect: "read-write"
+  author: "Artem Kuznetsov"
+  repository: "https://github.com/OWNER/spec-kit-specview"
+  homepage: "https://github.com/OWNER/spec-kit-specview"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=1.0.0"
+  tools:
+    - name: "node"
+      version: ">=20"
+      required: true
+    - name: "git"
+      required: false
+
+provides:
+  commands:
+    - name: "speckit.specview.open"
+      file: "commands/open.md"
+      description: "Review what changed in the feature's artifacts and open them as one linked HTML view"
+    - name: "speckit.specview.apply"
+      file: "commands/apply.md"
+      description: "Apply a batch of notes from the HTML view: edit the markdown, answer questions, report back"
+
+  config:
+    - name: "specview-config.yml"
+      template: "config-template.yml"
+      description: "Mode (html | markdown), port and diagram loading"
+      required: false
+
+# Every hook is optional: the agent offers to open the view after the command that changed the artifacts.
+# Prefer it automatic? Set `optional: false` for these entries in .specify/extensions.yml.
+# Prefer silence? `mode: markdown` in specview-config.yml turns the view off without uninstalling.
+hooks:
+  after_specify:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Review the new spec in specview?"
+    description: "Review spec.md and open the HTML view"
+  after_clarify:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Refresh the specview review after the clarifications?"
+    description: "Refresh the review of spec.md and the HTML view"
+  after_plan:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Review the plan in specview?"
+    description: "Review plan.md and open the HTML view"
+  after_tasks:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Review the tasks in specview?"
+    description: "Review tasks.md and open the HTML view"
+  after_analyze:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Show the analysis report in specview?"
+    description: "Save the analysis report and show its findings in the HTML view"
+  after_checklist:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Open the checklist in specview?"
+    description: "Refresh the HTML view with the new checklist"
+  after_converge:
+    command: "speckit.specview.open"
+    optional: true
+    prompt: "Review the appended convergence tasks in specview?"
+    description: "Refresh the review of tasks.md and the HTML view"
+
+tags:
+  - "review"
+  - "human-in-the-loop"
+  - "html"
+  - "visibility"
+  - "annotation"
+
+defaults:
+  mode: "html"
+  port: 8767
+  mermaid: "cdn"

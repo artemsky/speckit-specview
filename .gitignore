@@ -1,0 +1,5 @@
+node_modules/
+.specview/
+*.log
+.DS_Store
+coverage/

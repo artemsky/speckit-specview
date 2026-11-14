@@ -1,0 +1,26 @@
+{
+  "name": "spec-kit-specview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "specview \u2014 review Spec Kit features in the browser: annotate, decide on findings, send notes back to your agent",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "vendor": "node scripts/dev/vendor.mjs",
+    "demo": "node scripts/dev/demo.mjs"
+  },
+  "devDependencies": {
+    "alpinejs": "3.17.5",
+    "dompurify": "3.4.17",
+    "esbuild": "^0.28.2",
+    "highlight.js": "11.12.0",
+    "jsdom": "^30.0.1",
+    "marked": "18.2.0",
+    "vitest": "^4.1.10"
+  }
+}

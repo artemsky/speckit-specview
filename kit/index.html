@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>specview</title>
+    <link rel="stylesheet" href="/kit/kit.css">
+    <script>
+        try {
+            const theme = localStorage.getItem('specview:theme');
+            if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        } catch (e) { /* private window */ }
+    </script>
+    <script type="module" src="/kit/src/ui/app.js"></script>
+</head>
+<body x-data="specview" data-app="specview" :class="{ 'is-outline-open': outlineOpen, 'is-panel-open': panelOpen, 'sv-focus-mode': focus }">
+
+<!-- ======================================================== feature list -->
+<template x-if="!route.feature">
+    <div class="sv-index">
+        <header class="sv-index-head">
+            <span class="sv-logo" x-html="icon('doc')"></span>
+            <div>
+                <h1>specview</h1>
+                <p>Spec Kit features from every worktree. Open a feature to read it, comment and send notes to the agent.</p>
+            </div>
+        </header>
+        <template x-if="!loading && !features.length"><p class="sv-empty">No features found in specs/ of any worktree.</p></template>
+        <template x-for="group in groupedFeatures()" :key="group.worktree">
+            <section class="sv-index-group">
+                <h2 x-text="group.worktree === 'main' ? 'Main checkout' : `Worktree ${group.worktree}`"></h2>
+                <template x-for="f in group.items" :key="f.feature + f.worktree">
+                    <a class="sv-index-item" :href="`/f/${encodeURIComponent(f.feature)}/?wt=${encodeURIComponent(f.worktree)}`">
+                        <span class="sv-index-icon" x-html="icon('doc')"></span>
+                        <span class="sv-index-name" x-text="f.feature"></span>
+                        <span class="sv-index-branch" x-text="f.branch || ''"></span>
+                        <span class="sv-index-date" x-text="when(f.mtime)"></span>
+                    </a>
+                </template>
+            </section>
+        </template>
+    </div>
+</template>
+
+<!-- ======================================================== feature -->
+<template x-if="route.feature">
+<div class="sv-app">
+    <header class="sv-header">
+        <div class="sv-header-main">
+            <button class="sv-iconbtn sv-show-narrow" type="button" @click="toggleOutline()" aria-label="Document outline" x-html="icon('menu')"></button>
+            <a class="sv-logo" href="/" title="All features" aria-label="All features" x-html="icon('doc')"></a>
+            <div class="sv-title-block">
+                <div class="sv-title-line">
+                    <span class="sv-title" x-text="route.feature" :title="route.feature"></span>
+                    <span class="sv-saved" x-show="!error" :title="`Notes, decisions and read marks are saved in .specview/${route.feature}/ in the repository root`">
+                        <span x-html="icon('check')"></span><span>Saved</span>
+                    </span>
+                </div>
+                <nav class="sv-doc-tabs" aria-label="Feature documents">
+                    <template x-for="d in docs" :key="d.doc">
+                        <a href="#" class="sv-doc-tab" @click.prevent="open(d.doc)" :aria-current="d.doc === doc ? 'page' : null" :title="d.label">
+                            <span x-text="d.label"></span>
+                            <span class="sv-count" x-show="d.open" x-text="d.open" :title="`Open findings: ${d.open}`"></span>
+                        </a>
+                    </template>
+                </nav>
+            </div>
+            <div class="sv-header-actions">
+                <div class="sv-progress" x-show="progress.total" :title="`Read ${progress.read} of ${progress.total} blocks`">
+                    <svg viewBox="0 0 36 36" class="sv-ring" aria-hidden="true">
+                        <circle cx="18" cy="18" r="15" class="sv-ring-track"></circle>
+                        <circle cx="18" cy="18" r="15" class="sv-ring-value" :style="`stroke-dasharray:${progress.share * 0.9425} 94.25`"></circle>
+                    </svg>
+                    <span x-text="`${progress.read}/${progress.total}`"></span>
+                </div>
+                <button class="sv-iconbtn sv-hide-narrow" type="button" @click="cycleTheme()" :aria-label="themeLabel" :title="themeLabel" x-html="icon(theme === 'dark' ? 'moon' : 'sun')"></button>
+                <button class="sv-iconbtn sv-panel-toggle" type="button" @click="togglePanel()" :aria-pressed="panelOpen" aria-label="Notes and findings" title="Notes and findings">
+                    <span x-html="icon('comment')"></span>
+                    <span class="sv-dot-count" x-show="notes.open.length" x-text="notes.open.length"></span>
+                </button>
+                <template x-if="liveSessions.target">
+                    <div class="sv-send" @click.outside="sessionMenu = false" @keydown.escape="sessionMenu = false">
+                        <button class="sv-btn sv-btn-primary" type="button" @click="send(liveSessions.target.id)" :disabled="!pending.total" :title="`${sessionLabel(liveSessions.target)}: the agent will pick up the batch when it is free`">
+                            <span x-html="icon('send')"></span><span class="sv-hide-phone">Send to session</span>
+                        </button>
+                        <template x-if="liveSessions.others.length">
+                            <button class="sv-btn sv-btn-primary sv-send-more" type="button" @click="sessionMenu = !sessionMenu" :aria-expanded="sessionMenu" :disabled="!pending.total" aria-label="Send to another session" title="Send to another session" x-html="icon('chevron')"></button>
+                        </template>
+                        <div class="sv-send-menu" role="menu" x-show="sessionMenu" x-cloak>
+                            <div class="sv-send-menu-head">Send to session</div>
+                            <template x-for="s in [liveSessions.target, ...liveSessions.others]" :key="s.id">
+                                <button type="button" role="menuitem" @click="send(s.id)" :aria-current="s.id === liveSessions.target.id ? 'true' : null" x-text="sessionLabel(s)"></button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <button class="sv-btn" :class="liveSessions.target ? '' : 'sv-btn-primary'" type="button" @click="send()" :disabled="!pending.total" :title="pendingText">
+                    <span x-html="icon('copy')"></span><span class="sv-hide-phone">Copy prompt</span>
+                    <span class="sv-btn-count" x-show="pending.total" x-text="pending.total"></span>
+                </button>
+            </div>
+        </div>
+        <div class="sv-toolbar-row" role="toolbar" aria-label="Reading toolbar">
+            <div class="sv-seg sv-filter-seg" role="group" aria-label="Show blocks">
+                <template x-for="f in filters" :key="f.key">
+                    <button type="button" :aria-pressed="filter === f.key" @click="setFilter(f.key)" x-text="f.label"></button>
+                </template>
+            </div>
+            <label class="sv-filter-select">
+                <span class="sr-only">Show blocks</span>
+                <select :value="filter" @change="setFilter($event.target.value)">
+                    <template x-for="f in filters" :key="f.key"><option :value="f.key" x-text="f.label" :selected="filter === f.key"></option></template>
+                </select>
+            </label>
+            <span class="sv-toolbar-sep"></span>
+            <div class="sv-seg" role="group" aria-label="Text size">
+                <button type="button" @click="setSize(-1)" aria-label="Smaller text" title="Smaller text">A−</button>
+                <button type="button" @click="setSize(1)" aria-label="Larger text" title="Larger text">A+</button>
+            </div>
+            <button class="sv-tool" type="button" @click="toggleWide()" :aria-pressed="wide" :title="wide ? 'Use the normal line width' : 'Use wider lines'"><span x-html="icon('width')"></span><span class="sv-hide-phone" x-text="wide ? 'Wide' : 'Normal'"></span></button>
+            <button class="sv-tool" type="button" @click="toggleFocus()" :aria-pressed="focus" title="Focus mode: one block at a time (f, j/k)"><span x-html="icon('focus')"></span><span class="sv-hide-phone">Focus</span></button>
+            <button class="sv-tool" type="button" @click="readAll()" title="Mark the whole document as read"><span x-html="icon('check')"></span><span class="sv-hide-phone">Mark all as read</span></button>
+            <button class="sv-tool" type="button" @click="openReset()" title="Reset my work on this feature: notes, decisions, read marks (a backup is kept)"><span x-html="icon('delete')"></span><span class="sv-hide-phone">Reset my work</span></button>
+            <span class="sv-toolbar-spacer"></span>
+            <span class="sv-toolbar-meta" x-text="meta"></span>
+        </div>
+    </header>
+
+    <div class="sv-body">
+        <aside class="sv-outline" aria-label="Document outline">
+            <a class="sv-back" href="/"><span x-html="icon('back')"></span>All features</a>
+            <h2 class="sv-outline-title" x-text="docTitle"></h2>
+            <nav class="sv-tree">
+                <template x-for="c in tree" :key="c.id">
+                    <div class="sv-tree-chapter" :class="{ 'is-collapsed': collapsed[c.id] }">
+                        <div class="sv-tree-row">
+                            <a href="#" class="sv-tree-link sv-tree-link--chapter" @click.prevent="goTree(c)" :aria-current="activeChapter === c.id ? 'location' : null" :data-read="c.read">
+                                <span class="sv-tree-dash" aria-hidden="true"></span>
+                                <span class="sv-tree-text" x-text="c.title"></span>
+                                <span class="sv-tree-state" :data-state="c.state"></span>
+                            </a>
+                            <button class="sv-tree-fold" type="button" x-show="c.children.length" @click="collapsed[c.id] = !collapsed[c.id]" :aria-expanded="!collapsed[c.id]" :aria-label="collapsed[c.id] ? 'Expand' : 'Collapse'" x-html="icon('chevron')"></button>
+                        </div>
+                        <div class="sv-tree-children" x-show="!collapsed[c.id]">
+                            <template x-for="p in c.children" :key="p.id">
+                                <a href="#" class="sv-tree-link" @click.prevent="goTree(p)" :aria-current="activeId === p.id ? 'location' : null" :data-read="p.read">
+                                    <span class="sv-tree-dash" aria-hidden="true"></span>
+                                    <span class="sv-tree-text" x-text="p.title"></span>
+                                    <span class="sv-tree-state" :data-state="p.state"></span>
+                                </a>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </nav>
+        </aside>
+
+        <main class="sv-scroll" x-ref="scroller" @scroll.passive="onScroll()">
+            <div class="sv-page" :data-size="size" :data-wide="wide" :data-filter="filter">
+                <template x-if="error"><div class="sv-banner" x-text="error"></div></template>
+                <div class="sv-banner" x-show="!loading && !error && $data.rev >= 0 && route.feature && docs.length === 0">This feature is not in this checkout. Your notes and decisions are saved — they will come back when the feature is here again.</div>
+                <div class="sv-doc" id="sv-doc" x-ref="doc"
+                     @click="docClick($event)" @mouseover="docOver($event)" @mouseout="docOut($event)" @mousemove="docMove($event)" @mouseleave="docLeave()" @mouseup="docMouseUp()" @keyup="docMouseUp()"></div>
+                <div class="sv-focus-bar" x-show="focus">
+                    <button class="sv-btn" type="button" @click="step(-1)"><span x-html="icon('up')"></span>Previous</button>
+                    <button class="sv-btn sv-btn-primary" type="button" @click="toggleRead(focusId)"><span x-html="icon('check')"></span>Mark as read</button>
+                    <button class="sv-btn" type="button" @click="step(1)"><span x-html="icon('down')"></span>Next</button>
+                </div>
+            </div>
+        </main>
+
+        <aside class="sv-comments" aria-label="Notes and findings">
+            <div class="sv-comments-head">
+                <h2 x-text="panel === 'notes' ? 'All notes' : 'Findings'"></h2>
+                <button class="sv-iconbtn sv-show-drawer" type="button" @click="togglePanel(false)" aria-label="Close" x-html="icon('close')"></button>
+            </div>
+            <div class="sv-seg sv-seg--full" role="tablist">
+                <button type="button" role="tab" :aria-selected="panel === 'notes'" :aria-pressed="panel === 'notes'" @click="panel = 'notes'">
+                    Notes <span class="sv-count" x-show="notes.open.length" x-text="notes.open.length"></span>
+                </button>
+                <button type="button" role="tab" :aria-selected="panel === 'findings'" :aria-pressed="panel === 'findings'" @click="panel = 'findings'">
+                    Findings <span class="sv-count" x-show="openFindings" x-text="openFindings"></span>
+                </button>
+            </div>
+            <template x-if="blockFilter">
+                <div class="sv-filter-note">
+                    <span>Only block "<span x-text="blockTitle(blockFilter)"></span>"</span>
+                    <button class="sv-link" type="button" @click="blockFilter = null">Show all</button>
+                </div>
+            </template>
+            <template x-if="pending.problems.length">
+                <div class="sv-problems">
+                    <template x-for="p in pending.problems" :key="p.id"><div x-text="p.text"></div></template>
+                </div>
+            </template>
+
+            <template x-if="doneBatch">
+                <div class="sv-done" role="status">
+                    <div>
+                        <strong x-text="`${doneBatch.id} applied`"></strong>
+                        <span class="sv-card-time" x-text="`${ago(doneBatch.at)} · applied ${doneBatch.applied} · answered ${doneBatch.answered}${doneBatch.asked ? ` · questions for you ${doneBatch.asked}` : ''} · rejected ${doneBatch.rejected}`"></span>
+                        <p x-text="doneBatch.summary"></p>
+                    </div>
+                    <button class="sv-iconbtn sv-iconbtn--sm" type="button" @click="hideDone(doneBatch.id)" aria-label="Hide" title="Hide" x-html="icon('close')"></button>
+                </div>
+            </template>
+
+            <!-- notes -->
+            <div class="sv-cards" x-show="panel === 'notes'">
+                <template x-if="!notes.open.length && !notes.closed.length">
+                    <div class="sv-empty">
+                        <span x-html="icon('comment')"></span>
+                        <p>Select text in the document and a "Comment" button appears. Write what to change, ask or point out — the agent will work out the intent or ask you.</p>
+                    </div>
+                </template>
+                <template x-for="n in notes.open" :key="n.id">
+                    <article class="sv-card" :id="`note-${n.id}`">
+                        <header class="sv-card-head">
+                            <span class="sv-avatar" x-text="initials"></span>
+                            <div class="sv-card-who">
+                                <span class="sv-card-name">You</span>
+                                <span class="sv-card-time" x-text="ago(n.createdAt || n.updatedAt)"></span>
+                            </div>
+                            <span class="sv-kind" :data-kind="n.kind" x-text="labels.KIND_LABELS[n.kind]"></span>
+                        </header>
+                        <button type="button" class="sv-card-quote" @click="jumpToNote(n)" :title="`Go to the place in the document: ${n.where}`">
+                            <span x-text="n.anchor?.exact"></span>
+                        </button>
+                        <template x-if="n.kind === 'replace'"><p class="sv-card-text"><span class="sv-arrow">→</span> <span x-text="n.replacement"></span></p></template>
+                        <template x-if="n.text"><p class="sv-card-text" x-text="n.text"></p></template>
+                        <div class="sv-thread" x-show="n.replies.length">
+                            <template x-for="(r, k) in n.replies" :key="k">
+                                <div class="sv-reply" :data-by="r.by">
+                                    <span class="sv-avatar sv-avatar--sm" :data-by="r.by" x-html="r.by === 'agent' ? icon('spark') : initials"></span>
+                                    <div><span class="sv-card-name" x-text="r.by === 'agent' ? 'Agent' : 'You'"></span> <span class="sv-card-time" x-text="ago(r.at)"></span><p x-text="r.text"></p><template x-if="r.where?.length"><span class="sv-where"><template x-for="w in r.where" :key="w"><button type="button" class="sv-chip sv-where-chip" @click="goWhere(w)" :title="`Go to ${w}`" x-text="w"></button></template></span></template></div>
+                                </div>
+                            </template>
+                        </div>
+                        <template x-if="n.status !== 'draft'">
+                            <div class="sv-reply-box">
+                                <textarea rows="1" placeholder="Reply to the agent…" x-model="replies[n.id]" @keydown.enter.meta.prevent="replyNote(n.id)" @keydown.enter.ctrl.prevent="replyNote(n.id)"></textarea>
+                            </div>
+                        </template>
+                        <footer class="sv-card-foot">
+                            <span class="sv-status" :data-status="n.orphan ? 'orphaned' : n.status" x-text="n.orphan ? labels.STATUS_LABELS.orphaned : labels.STATUS_LABELS[n.status]"></span>
+                            <span class="sv-card-actions">
+                                <template x-if="n.status === 'draft'">
+                                    <span class="sv-card-actions">
+                                        <button class="sv-iconbtn sv-iconbtn--sm" type="button" @click="editNote(n)" aria-label="Edit" title="Edit" x-html="icon('edit')"></button>
+                                        <button class="sv-iconbtn sv-iconbtn--sm sv-danger" type="button" @click="deleteNote(n.id)" aria-label="Delete" title="Delete" x-html="icon('delete')"></button>
+                                    </span>
+                                </template>
+                                <template x-if="n.status !== 'draft'">
+                                    <button class="sv-iconbtn sv-iconbtn--sm" type="button" @click="replyNote(n.id)" :disabled="!(replies[n.id] || '').trim()" aria-label="Send reply" title="Send reply (Ctrl+Enter)" x-html="icon('send')"></button>
+                                </template>
+                            </span>
+                        </footer>
+                    </article>
+                </template>
+                <template x-if="notes.closed.length">
+                    <details class="sv-closed">
+                        <summary x-text="`Closed · ${notes.closed.length}`"></summary>
+                        <template x-for="n in notes.closed" :key="n.id">
+                            <article class="sv-card sv-card--closed" :id="`note-${n.id}`">
+                                <header class="sv-card-head">
+                                    <span class="sv-kind" :data-kind="n.kind" x-text="labels.KIND_LABELS[n.kind]"></span>
+                                    <span class="sv-status" :data-status="n.status" x-text="labels.STATUS_LABELS[n.status]"></span>
+                                </header>
+                                <p class="sv-card-quote" x-text="n.anchor?.exact"></p>
+                                <template x-for="(r, k) in n.replies" :key="k">
+                                    <div>
+                                        <p class="sv-card-text"><strong x-text="r.by === 'agent' ? 'Agent: ' : 'You: '"></strong><span x-text="r.text"></span></p>
+                                        <template x-if="r.where?.length"><span class="sv-where"><template x-for="w in r.where" :key="w"><button type="button" class="sv-chip sv-where-chip" @click="goWhere(w)" :title="`Go to ${w}`" x-text="w"></button></template></span></template>
+                                    </div>
+                                </template>
+                            </article>
+                        </template>
+                    </details>
+                </template>
+            </div>
+
+            <!-- findings -->
+            <div class="sv-cards" x-show="panel === 'findings'">
+                <template x-if="!findings.length"><div class="sv-empty"><span x-html="icon('flag')"></span><p>No findings.</p></div></template>
+                <template x-for="f in findings" :key="f.id">
+                    <article class="sv-card" :id="`finding-${f.id}`" :data-decided="!!f.decision">
+                        <header class="sv-card-head">
+                            <span class="sv-sev" :data-sev="f.sev" x-text="labels.SEV_LABELS[f.sev]"></span>
+                            <span class="sv-card-flag" x-text="labels.FLAGS[f.flag] || f.flag"></span>
+                            <span class="sv-card-src" x-text="f.source === 'lint' ? 'Kit' : f.source === 'analysis' ? 'Analysis' : 'Review'"></span>
+                        </header>
+                        <button type="button" class="sv-card-where" @click="goBlock(f.block)" x-text="f.where"></button>
+                        <p class="sv-card-text" x-text="f.text"></p>
+                        <template x-if="f.ask"><p class="sv-card-ask" x-text="f.ask"></p></template>
+                        <input class="sv-input" type="text" placeholder="How to fix it, or why it is not a problem" :value="reasons[f.id] ?? f.decision?.text ?? ''" @input="reasons[f.id] = $event.target.value">
+                        <template x-if="f.decision?.decision === 'fix' && !(reasons[f.id] ?? f.decision?.text ?? '').trim()">
+                            <p class="sv-card-hint" x-text="f.ask ? 'Left empty, the agent uses the suggestion from the review above' : 'Left empty, the agent proposes wording in the chat and waits for your yes'"></p>
+                        </template>
+                        <div class="sv-seg sv-seg--full sv-decisions" role="group" aria-label="Decision">
+                            <template x-for="(label, key) in labels.DECISIONS" :key="key">
+                                <button type="button" :data-decision="key" :aria-pressed="f.decision?.decision === key" @click="decide(f, key)" x-text="label"></button>
+                            </template>
+                        </div>
+                        <template x-if="f.decision?.outcome">
+                            <div class="sv-thread">
+                                <div class="sv-reply" data-by="agent">
+                                    <span class="sv-avatar sv-avatar--sm" data-by="agent" x-html="icon('spark')"></span>
+                                    <div>
+                                        <span class="sv-card-name">Agent</span> <span class="sv-status" :data-status="f.decision.outcome.status" x-text="labels.STATUS_LABELS[f.decision.outcome.status]"></span> <span class="sv-card-time" x-text="ago(f.decision.outcome.at)"></span>
+                                        <p x-show="f.decision.outcome.text" x-text="f.decision.outcome.text"></p>
+                                        <template x-if="f.decision.outcome.where?.length"><span class="sv-where"><template x-for="w in f.decision.outcome.where" :key="w"><button type="button" class="sv-chip sv-where-chip" @click="goWhere(w)" :title="`Go to ${w}`" x-text="w"></button></template></span></template>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <p class="sv-card-meta" x-show="f.stale || f.decision?.batch">
+                            <span x-show="f.stale">Review is out of date</span>
+                            <span x-show="f.decision?.batch" x-text="`Sent in ${f.decision?.batch}`"></span>
+                        </p>
+                    </article>
+                </template>
+            </div>
+        </aside>
+
+        <div class="sv-scrim" @click="closeDrawers()"></div>
+    </div>
+</div>
+</template>
+
+<!-- ======================================================== overlays -->
+<div class="sv-toolbar" x-show="toolbar.show" x-cloak :style="`left:${toolbar.x}px;top:${toolbar.y}px`" role="toolbar" aria-label="Note on the selection" @mousedown.prevent>
+    <button type="button" @click="startNote()" title="Comment (c): an edit, a question or a remark — the agent will work it out from the text or ask"><span x-html="icon('comment')"></span><span>Comment</span></button>
+</div>
+
+<div class="sv-editor" x-show="editor.show" x-cloak :style="`left:${editor.x}px;top:${editor.y}px`" role="dialog" aria-label="Note" @keydown.escape="cancelNote()">
+    <div class="sv-card-head">
+        <span class="sv-kind" :data-kind="editor.kind" x-text="labels.KIND_LABELS[editor.kind]"></span>
+        <span class="sv-card-time">⌘/Ctrl + Enter to save</span>
+    </div>
+    <p class="sv-editor-quote" x-text="editor.quote"></p>
+    <label for="sv-note-text" x-text="{ comment: 'What to change, ask or point out', question: 'Question for the agent', replace: 'Why (optional)', insert: 'What to insert after the quote', delete: 'Why (optional)' }[editor.kind]"></label>
+    <textarea id="sv-note-text" x-ref="editorText" x-model="editor.text"></textarea>
+    <div class="sv-editor-actions">
+        <button class="sv-btn sv-btn-ghost" type="button" @click="cancelNote()">Cancel</button>
+        <button class="sv-btn sv-btn-primary" type="button" @click="saveNote()">Save</button>
+    </div>
+</div>
+
+<div class="sv-peek" x-show="peek.show" x-cloak :class="{ 'is-above': peek.above }" :style="{ left: `${peek.x}px`, top: `${peek.y}px` }" x-html="peek.html"
+     role="dialog" aria-label="Note" @mouseenter="keepPeek()" @mouseleave="hidePeek()" @click="peekAction($event)" @keydown.escape="hidePeek(0)"></div>
+
+<div class="sv-pop" x-show="pop.show" x-cloak :style="`left:${pop.x}px;top:${pop.y}px`" x-html="pop.html" role="tooltip"></div>
+
+<dialog class="sv-dialog" x-ref="promptDialog" aria-labelledby="sv-prompt-title">
+    <div class="sv-dialog-body">
+        <h2 id="sv-prompt-title" x-text="`Prompt for batch ${prompt.batch}`"></h2>
+        <p class="sv-hint">Paste it into the agent chat. Your notes are saved — replies and statuses will appear here once the agent applies the batch.</p>
+        <pre x-text="prompt.text"></pre>
+    </div>
+    <div class="sv-dialog-actions">
+        <button class="sv-btn" type="button" @click="copyAgain()"><span x-html="icon('copy')"></span>Copy again</button>
+        <button class="sv-btn sv-btn-primary" type="button" @click="$refs.promptDialog.close()">Done</button>
+    </div>
+</dialog>
+
+<dialog class="sv-dialog sv-dialog--narrow" x-ref="resetDialog" aria-labelledby="sv-reset-title">
+    <div class="sv-dialog-body">
+        <h2 id="sv-reset-title">Reset my work on this feature?</h2>
+        <p class="sv-hint">Only what you did in the viewer is reset. A backup of the state is kept next to it, so you can restore it.</p>
+        <ul class="sv-reset-list">
+            <li x-text="resetLine(resetCounts.notes, 'note', 'notes')"></li>
+            <li x-text="resetLine(resetCounts.findings, 'decision on a finding', 'decisions on findings')"></li>
+            <li x-text="resetLine(resetCounts.reads, 'block marked as read', 'blocks marked as read')"></li>
+            <li x-show="resetCounts.checks" x-text="resetLine(resetCounts.checks, 'checklist mark', 'checklist marks')"></li>
+            <li x-text="resetLine(resetCounts.batches, 'batch', 'batches') + ' and their copies still queued for a session'"></li>
+        </ul>
+        <p class="sv-hint">Kept: the agent's reviews, the analysis report and the markdown edits the agent has already made (they are in git).</p>
+    </div>
+    <div class="sv-dialog-actions">
+        <button class="sv-btn" type="button" @click="$refs.resetDialog.close()">Cancel</button>
+        <button class="sv-btn sv-btn-danger" type="button" @click="confirmReset()"><span x-html="icon('delete')"></span>Reset my work</button>
+    </div>
+</dialog>
+
+<div class="sv-toast" x-show="toast" x-cloak x-text="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

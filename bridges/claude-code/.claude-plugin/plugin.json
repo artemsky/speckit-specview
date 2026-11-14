@@ -1,0 +1,8 @@
+{
+  "name": "specview-bridge",
+  "version": "0.1.0",
+  "description": "Delivers the specview viewer's \"Send to session\" button: a batch of notes becomes a turn of this Claude Code session as soon as it is idle",
+  "author": {
+    "name": "specview contributors"
+  }
+}

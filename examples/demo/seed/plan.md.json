@@ -1,0 +1,10 @@
+{
+  "doc": "plan.md",
+  "tldr": "Invites carry a hashed random token and compute expiry from the last send time, so there is no scheduler. Rate limiting reuses Redis. Accepting an invite and creating the membership commit in one transaction.",
+  "gists": {},
+  "findings": [
+    { "flag": "mismatch", "sev": "high", "at": { "block": "plan:key-decisions", "quote": "The link carries 32 random bytes" }, "text": "The spec asks for the audit trail of who sent, resent and revoked an invite (FR-010); the plan has no decision or structure for it.", "ask": "Add an invite_events table or state where the trail is recorded." },
+    { "flag": "constitution", "sev": "med", "at": { "block": "plan:constitution-check", "quote": "retention is still open" }, "text": "Principle III is only partially met and the plan proceeds without a resolution date for retention.", "ask": "Resolve FR-010 before tasks, or record the exception with an owner." },
+    { "flag": "risk", "sev": "med", "at": "D-03", "text": "The rate limit depends on Redis being available: the plan does not say whether sending fails open or closed when it is not." }
+  ]
+}

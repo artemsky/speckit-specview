@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  vendor:
+    name: Vendored libraries match package.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run vendor
+      - run: git diff --exit-code -- kit/vendor
+
+  install:
+    name: Installs into a Spec Kit project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v5
+      - run: uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+      - name: Install the extension into a fresh project and run the CLI from there
+        run: |
+          mkdir "$RUNNER_TEMP/project" && cd "$RUNNER_TEMP/project"
+          git init -q
+          specify init --here --integration claude --script sh --force --non-interactive --ignore-agent-tools
+          specify extension add --dev "$GITHUB_WORKSPACE"
+          mkdir -p specs/001-demo && cp "$GITHUB_WORKSPACE/examples/demo/specs/001-team-invites/spec.md" specs/001-demo/
+          node .specify/extensions/specview/scripts/specview.mjs status 001-demo
+          node .specify/extensions/specview/scripts/specview.mjs export 001-demo --out "$RUNNER_TEMP/demo.html"
+          test -s "$RUNNER_TEMP/demo.html"

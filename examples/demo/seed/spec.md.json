@@ -1,0 +1,11 @@
+{
+  "doc": "spec.md",
+  "tldr": "Workspace owners and admins invite teammates by email with a role. An invite lives 7 days, can be resent or revoked, and is rate-limited to 50 per hour per workspace. Expired links explain themselves instead of failing silently.",
+  "gists": {},
+  "findings": [
+    { "flag": "untestable", "sev": "high", "at": "FR-009", "text": "\"Quickly\" has no time bound, so the notification requirement cannot be verified.", "ask": "State a bound, for example: within 1 minute of the request." },
+    { "flag": "ambiguous", "sev": "med", "at": "US3·AS2", "text": "The scenario ends with admins being \"notified quickly\" — by email, in the product, or both?", "ask": "Name the channel and the bound, and mirror it in FR-009." },
+    { "flag": "missing-criteria", "sev": "med", "at": "FR-008", "text": "No acceptance scenario covers an invitee whose email already has an account; it is only listed under Edge Cases.", "ask": "Add a scenario to User Story 1." },
+    { "flag": "implementation-leak", "sev": "low", "at": "FR-002", "text": "\"Single-use link\" prescribes a mechanism. The need is that an invite cannot be accepted twice.", "ask": "Rephrase as the outcome, keep the mechanism for the plan." }
+  ]
+}

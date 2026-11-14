@@ -1,0 +1,6 @@
+<sv-insert after="plan:key-decisions">
+  <sv-compare>
+    <sv-option name="Hashed random token" verdict="chosen"><ul><li>revoking is one row update</li><li>a database leak holds no usable links</li></ul></sv-option>
+    <sv-option name="Stateless signed token" verdict="rejected"><ul><li>cannot be revoked without a deny-list</li><li>the deny-list brings the lookup back</li></ul></sv-option>
+  </sv-compare>
+</sv-insert>

@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work the way the docs say
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got. A screenshot of the page helps.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest markdown that shows it
+      description: A fragment of the spec / plan / tasks that renders or behaves wrongly. Remove anything private.
+      render: markdown
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: specview (extension.yml), Spec Kit (`specify version`), Node (`node --version`), OS, browser, coding agent
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: "The CLI output, or what `node .specify/extensions/specview/scripts/specview.mjs serve` prints, or the browser console"
+      render: text

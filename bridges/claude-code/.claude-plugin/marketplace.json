@@ -1,0 +1,13 @@
+{
+  "name": "specview",
+  "owner": {
+    "name": "specview contributors"
+  },
+  "plugins": [
+    {
+      "name": "specview-bridge",
+      "source": "./"
+    }
+  ],
+  "description": "specview: the bridge from the Spec Kit artifact viewer into a Claude Code session"
+}

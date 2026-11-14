@@ -1,0 +1,14 @@
+<sv-insert top>
+  <sv-section name="At a glance">
+    <sv-stats>
+      <sv-stat label="User stories" value="3"></sv-stat>
+      <sv-stat label="Requirements" value="11"></sv-stat>
+      <sv-stat label="Tasks done" value="3 / 21" tone="good"></sv-stat>
+      <sv-stat label="Open questions" value="1" tone="bad"></sv-stat>
+    </sv-stats>
+    <sv-chart type="column" name="Tasks per user story">{"labels":["Setup","US1","US2","US3","Polish"],"series":[{"name":"Done","data":[3,0,0,0,0]},{"name":"To do","data":[2,7,4,2,3]}],"stacked":true}</sv-chart>
+  </sv-section>
+  <sv-section name="Risk">
+    <sv-matrix>{"rows":["Token leak","Email delivery","Rate-limit bypass"],"cols":["Likelihood","Impact"],"cells":[[1,3],[2,2],[1,2]],"scale":"risk"}</sv-matrix>
+  </sv-section>
+</sv-insert>

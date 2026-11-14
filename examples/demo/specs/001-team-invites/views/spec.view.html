@@ -1,0 +1,16 @@
+<sv-insert after="US1">
+  <sv-diagram name="Inviting and joining">flowchart LR
+    A[Admin submits email and role] --> B{Already a member?}
+    B -- yes --> C[Form explains, nothing is sent]
+    B -- no --> D[Invite pending, email sent]
+    D --> E[Invitee opens the link]
+    E --> F[Signs up or signs in]
+    F --> G[Joins with the invited role]</sv-diagram>
+</sv-insert>
+<sv-insert after="US3">
+  <sv-steps>
+    <sv-step name="Link opened after 7 days">The invite is expired, not revoked.</sv-step>
+    <sv-step name="Page names the workspace">No generic error; the invitee knows who invited them.</sv-step>
+    <sv-step name="Request a new invite">Admins are notified (<sv-embed ref="FR-009"></sv-embed>).</sv-step>
+  </sv-steps>
+</sv-insert>

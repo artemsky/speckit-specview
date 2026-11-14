@@ -1,0 +1,14 @@
+# specview — project settings, shared by the team (commit this file).
+# A personal override lives outside git:
+#   node .specify/extensions/specview/scripts/specview.mjs config <key> <value>
+
+# html      after a Spec Kit command the agent reviews the changed documents and opens the HTML view (default)
+# markdown  specview stays out of the way: the open command prints the markdown paths and stops
+mode: html
+
+# Port of the local server (127.0.0.1 only). One server per repository; change it when two projects collide.
+port: 8767
+
+# cdn  load the mermaid library from jsDelivr (pinned version) the first time a page shows a diagram (default)
+# off  never touch the network: diagrams are shown as their source
+mermaid: cdn
