@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Question or show-and-tell
-    url: https://github.com/OWNER/spec-kit-specview/discussions
+    url: https://github.com/artemsky/speckit-specview/discussions
     about: Ask how to do something, or show how your team reviews specs

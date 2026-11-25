@@ -9,7 +9,7 @@
 ## Install
 
 ```bash
-specify extension add specview --from https://github.com/OWNER/spec-kit-specview/archive/refs/tags/v1.0.0.zip
+specify extension add specview --from https://github.com/artemsky/speckit-specview/archive/refs/tags/v1.0.0.zip
 ```
 
 Spec Kit asks you to confirm an install from a URL; look at the source first if you like — it is small.
@@ -21,7 +21,7 @@ integrations and adds optional hooks after the Spec Kit commands that change art
 From a local clone (to try a branch or your own changes):
 
 ```bash
-specify extension add --dev /path/to/spec-kit-specview
+specify extension add --dev /path/to/speckit-specview
 ```
 
 Check it:

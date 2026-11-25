@@ -67,10 +67,21 @@ Light and dark, from the same tokens:
 You need a project initialised with Spec Kit and Node 20 or newer.
 
 ```bash
-specify extension add specview --from https://github.com/OWNER/spec-kit-specview/archive/refs/tags/v1.0.0.zip
+specify extension add specview --from https://github.com/artemsky/speckit-specview/archive/refs/tags/v1.0.0.zip
 ```
 
 Spec Kit asks you to confirm an install from a URL; look at the source first if you like — it is small.
+
+That one command is the whole install. It copies the extension into `.specify/extensions/specview/` and
+registers its two commands for every agent integration in the project — nothing else to copy by hand:
+
+| Integration | What appears |
+|---|---|
+| Skill-based agents, e.g. Claude Code | skills `speckit-specview-open` and `speckit-specview-apply` (in `.claude/skills/`) |
+| Command-based agents, e.g. GitHub Copilot | commands `speckit.specview.open` and `speckit.specview.apply` |
+| every agent | the after-command hooks in `.specify/extensions.yml`; settings in `.specify/extensions/specview/specview-config.yml` |
+
+Remove it the same way: `specify extension remove specview`.
 
 Then work as usual. After `/speckit.specify`, `/speckit.plan`, `/speckit.tasks` (and clarify, analyze,
 checklist, converge) your agent offers to open the feature in specview. Or ask for it any time:
@@ -99,7 +110,7 @@ node .specify/extensions/specview/scripts/specview.mjs open
 No Spec Kit project at hand? The repository ships one small feature with everything filled in.
 
 ```bash
-git clone https://github.com/OWNER/spec-kit-specview && cd spec-kit-specview
+git clone https://github.com/artemsky/speckit-specview && cd speckit-specview
 ```
 
 ```bash

@@ -5,7 +5,7 @@ Thanks for looking under the hood. specview is small on purpose; the rules below
 ## Set up
 
 ```bash
-git clone https://github.com/OWNER/spec-kit-specview && cd spec-kit-specview
+git clone https://github.com/artemsky/speckit-specview && cd speckit-specview
 ```
 
 ```bash
@@ -26,7 +26,7 @@ serves `examples/demo/` with a seeded agent review on <http://127.0.0.1:8767/>.
 To try your checkout inside a real Spec Kit project:
 
 ```bash
-specify extension add --dev /path/to/spec-kit-specview
+specify extension add --dev /path/to/speckit-specview
 ```
 
 ## Ground rules

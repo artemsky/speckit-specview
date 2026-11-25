@@ -16,7 +16,7 @@ session: the session picks it up within a few seconds and runs `/speckit-specvie
 From a clone of this repository, inside Claude Code:
 
 ```text
-/plugin marketplace add /path/to/spec-kit-specview/bridges/claude-code
+/plugin marketplace add /path/to/speckit-specview/bridges/claude-code
 /plugin install specview-bridge@specview
 ```
 

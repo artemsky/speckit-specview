@@ -8,8 +8,8 @@ extension:
   category: "visibility"
   effect: "read-write"
   author: "Artem Kuznetsov"
-  repository: "https://github.com/OWNER/spec-kit-specview"
-  homepage: "https://github.com/OWNER/spec-kit-specview"
+  repository: "https://github.com/artemsky/speckit-specview"
+  homepage: "https://github.com/artemsky/speckit-specview"
   license: "MIT"
 
 requires:
