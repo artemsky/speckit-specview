@@ -1,13 +1,23 @@
 // Where things live: the main checkout (its .specview cache is shared by every worktree), the worktrees with their
 // specs/, and a feature's directory. Works without git too: then the project root is the only "worktree".
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const single = (root) => ({ main: root, worktrees: [{ id: 'main', path: root, branch: null }], git: false });
 const SPEC_DOCS = ['spec.md', 'plan.md', 'tasks.md'];
 const isFeatureDir = (dir) => SPEC_DOCS.some((doc) => existsSync(join(dir, doc)));
+
+// Two spellings of one directory: symlinks, letter case on Windows, and its 8.3 short names (RUNNER~1) that git
+// expands while the temp directory and cwd keep them.
+const canonical = (path) => {
+    try {
+        return realpathSync.native(path);
+    } catch {
+        return resolve(path);
+    }
+};
 
 // The nearest ancestor that looks like a Spec Kit project (has .specify/ or specs/); the start itself otherwise.
 function projectRoot(start) {
@@ -31,12 +41,14 @@ export function repoInfo(cwd) {
         return single(projectRoot(start));
     }
     const main = dirname(common);
+    const mainCanonical = canonical(main);
     const worktrees = [];
     for (const chunk of list.split('\n\n')) {
         const path = /^worktree (.+)$/m.exec(chunk)?.[1];
         if (!path) continue;
         const branch = /^branch refs\/heads\/(.+)$/m.exec(chunk)?.[1] ?? null;
-        worktrees.push({ id: resolve(path) === main ? 'main' : basename(path), path: resolve(path), branch });
+        const isMain = canonical(path) === mainCanonical;
+        worktrees.push({ id: isMain ? 'main' : basename(path), path: isMain ? main : resolve(path), branch });
     }
     if (!worktrees.some((w) => w.id === 'main')) worktrees.unshift({ id: 'main', path: main, branch: null });
     return { main, worktrees, git: true };

@@ -1,0 +1,4 @@
+# Markdown fixtures, vendored files and shell snippets keep LF on every OS (tests compare text byte for byte).
+* text=auto eol=lf
+*.png binary
+*.gif binary

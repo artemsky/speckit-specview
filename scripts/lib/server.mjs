@@ -203,7 +203,7 @@ export function startServer({ main, port = DEFAULT_PORT, host = '127.0.0.1', wat
             if (!validFeature(parts[2])) return badFeature();
             if (!existsSync(cachePaths(main, parts[2]).dir)) return send(res, 404, { error: 'the feature has no state' });
             const { backup, reset, outbox, state } = resetFeatureState(main, parts[2], now);
-            return send(res, 200, { backup: backup && relative(main, backup), reset, outbox, state });
+            return send(res, 200, { backup: backup && relative(main, backup).split(sep).join('/'), reset, outbox, state });
         }
         if (parts[1] === 'outbox' && parts[2] === 'ack') {
             const { feature, batch, session } = body;
