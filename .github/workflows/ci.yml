@@ -16,7 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [20, 22, 24]
+        # The dev tools (jsdom, vitest) need Node 22+; the extension itself runs on 20 — see `runtime`.
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +26,27 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  runtime:
+    name: Runs without dependencies (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: The CLI works on the demo feature with no npm install and no git
+        shell: bash
+        run: |
+          cp -R examples/demo "$RUNNER_TEMP/demo" && cd "$RUNNER_TEMP/demo"
+          node "$GITHUB_WORKSPACE/scripts/specview.mjs" status 001-team-invites
+          node "$GITHUB_WORKSPACE/scripts/specview.mjs" export 001-team-invites --out "$RUNNER_TEMP/demo.html"
+          test -s "$RUNNER_TEMP/demo.html"
 
   vendor:
     name: Vendored libraries match package.json
@@ -59,3 +81,16 @@ jobs:
           node .specify/extensions/specview/scripts/specview.mjs status 001-demo
           node .specify/extensions/specview/scripts/specview.mjs export 001-demo --out "$RUNNER_TEMP/demo.html"
           test -s "$RUNNER_TEMP/demo.html"
+      - name: The commands are registered for every kind of agent integration
+        run: |
+          # skills (claude, codex, copilot, cursor-agent), markdown commands (opencode, qwen),
+          # TOML commands (gemini), workflows (cline), recipes (goose), prompts (kiro-cli)
+          for key in claude codex copilot cursor-agent opencode qwen gemini cline goose kiro-cli; do
+            dir="$RUNNER_TEMP/agents/$key" && mkdir -p "$dir" && cd "$dir"
+            specify init --here --integration "$key" --script sh --force --non-interactive --ignore-agent-tools > /dev/null
+            specify extension add --dev "$GITHUB_WORKSPACE" > /dev/null
+            found=$(find -L . -path ./.specify -prune -o -type f -name '*specview*' -print -o -type f -path '*specview*' -print | sort)
+            count=$(printf '%s\n' "$found" | grep -c . || true)
+            echo "$key: $(echo $found)"
+            if [ "$count" -lt 2 ]; then echo "::error::$key got $count specview command files"; exit 1; fi
+          done

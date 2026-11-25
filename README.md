@@ -73,13 +73,29 @@ specify extension add specview --from https://github.com/artemsky/speckit-specvi
 Spec Kit asks you to confirm an install from a URL; look at the source first if you like — it is small.
 
 That one command is the whole install. It copies the extension into `.specify/extensions/specview/` and
-registers its two commands for every agent integration in the project — nothing else to copy by hand:
+registers its two commands for the project's agent, in that agent's own format — nothing else to copy by
+hand. For example:
 
-| Integration | What appears |
+| Agent | What appears |
 |---|---|
-| Skill-based agents, e.g. Claude Code | skills `speckit-specview-open` and `speckit-specview-apply` (in `.claude/skills/`) |
-| Command-based agents, e.g. GitHub Copilot | commands `speckit.specview.open` and `speckit.specview.apply` |
-| every agent | the after-command hooks in `.specify/extensions.yml`; settings in `.specify/extensions/specview/specview-config.yml` |
+| Claude Code | `.claude/skills/speckit-specview-open/`, `…-apply/` (skills) |
+| GitHub Copilot | `.github/skills/speckit-specview-open/`, `…-apply/` (skills) |
+| Cursor | `.cursor/skills/speckit-specview-open/`, `…-apply/` (skills) |
+| Codex CLI, Antigravity, Amp, Zed | `.agents/skills/…` or `.agents/commands/…` |
+| Gemini CLI | `.gemini/commands/speckit.specview.open.toml`, `….apply.toml` |
+| opencode, Qwen Code, Kilo Code, Auggie | `.<agent>/commands/speckit.specview.open.md`, `….apply.md` |
+| Cline | `.clinerules/workflows/speckit-specview-open.md`, `…-apply.md` |
+| Goose, Kiro CLI, Pi | recipes / prompts in the agent's directory |
+
+Checked with Spec Kit 1.2.0 on all 44 built-in integrations (Hermes Agent keeps its skills in
+`~/.hermes/skills/`).
+
+> **Several agents in one project.** Spec Kit registers extension commands only for the *default*
+> integration. `specify integration use <agent>` moves them to that agent; the others keep the core
+> `speckit` commands but not specview's.
+
+Every agent also gets the after-command hooks in `.specify/extensions.yml`; settings live in
+`.specify/extensions/specview/specview-config.yml`.
 
 Remove it the same way: `specify extension remove specview`.
 
