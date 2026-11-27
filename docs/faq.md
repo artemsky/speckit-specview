@@ -13,8 +13,9 @@ diagrams then show as their source.
 
 ### Which agents does it work with?
 
-Any agent Spec Kit supports. The two commands are instructions that run a Node script, and *Copy prompt* works
-everywhere. *Send to session* needs a bridge; one exists for Claude Code and is experimental.
+Any agent Spec Kit supports. The two commands are instructions that run a Node script. Notes go back to the
+agent with *Send to session* — straight into the chat that opened the page — where a bridge connects the session;
+one exists for Claude Code and is experimental. Everywhere else *Copy prompt* → paste does the same job.
 
 ### The agent did not offer to open the page after a command.
 

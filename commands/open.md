@@ -75,6 +75,7 @@ Below, `SV` stands for `node .specify/extensions/specview/scripts/specview.mjs` 
    "Send to session" button will deliver notes to (when a bridge is installed).
 
 9. **Answer in one or two lines:** the link; how many `high` findings you raised; and that notes come back with
-   the viewer's "Copy prompt" button (paste it here) or "Send to session".
+   the viewer's "Send to session" button (straight into this chat, when a bridge is installed) or, failing
+   that, "Copy prompt" (paste it here).
 
 The human's notes are applied by `__SPECKIT_COMMAND_SPECVIEW_APPLY__`.

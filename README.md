@@ -41,9 +41,10 @@ constitution… You decide on each: **Fix**, **Not a problem**, **Later**. A dis
 
 ![Findings in the side panel with Fix / Not a problem / Later and the agent's outcome](docs/assets/findings.png)
 
-**A real round trip.** *Copy prompt* gives you a self-contained prompt with every note's file, line and
-quote — paste it into any agent. The agent applies it and answers each item: applied, answered, asked back, or
-rejected with a reason. The page updates live.
+**A real round trip.** *Send to session* delivers your notes straight into the agent chat that opened the
+page — no copy-paste. Where the agent cannot be reached that way, *Copy prompt* gives you a self-contained prompt
+with every note's file, line and quote to paste into any agent. The agent applies it and answers each item:
+applied, answered, asked back, or rejected with a reason. The page updates live.
 
 **Memory.** What you have read is remembered per block; when a block changes, you see it marked, with a diff.
 All of it is shared across git worktrees and survives closing the session.
@@ -106,7 +107,10 @@ checklist, converge) your agent offers to open the feature in specview. Or ask f
 /speckit.specview.open
 ```
 
-Read, comment, decide. When you are done, press **Copy prompt** and paste it into the agent chat — that runs:
+Read, comment, decide. When you are done, press **Send to session**: the notes go straight into the agent chat
+that opened the page, and the agent applies them as soon as it is free. The button appears when the agent session
+is connected to the page — today that is Claude Code with the [bridge](bridges/claude-code/README.md). Otherwise
+the button is **Copy prompt**: press it and paste the prompt into the agent chat. Either way the agent runs:
 
 ```text
 /speckit.specview.apply <feature> <batch>
@@ -139,7 +143,7 @@ node scripts/dev/demo.mjs
  1. agent runs a Spec Kit command      ──▶  spec.md / plan.md / tasks.md change
  2. /speckit.specview.open             ──▶  agent writes a small JSON review, the page opens
  3. you read, comment, decide          ──▶  notes and decisions are saved locally
- 4. Copy prompt → /speckit.specview.apply
+ 4. Send to session (or Copy prompt → paste) → /speckit.specview.apply
                                        ──▶  agent edits the markdown, answers, reports each outcome
  5. the page updates; changed blocks are marked "changed since you read it"
 ```
@@ -159,9 +163,9 @@ registered for every agent integration your project has installed.
 
 | | |
 |---|---|
-| Copy prompt → paste | every agent |
+| **Send to session** — notes go straight into the agent chat | Claude Code, with the [experimental bridge](bridges/claude-code/README.md) |
+| Copy prompt → paste (fallback) | every agent |
 | Agent opens the page itself | agents that can run shell commands (all the usual ones) |
-| **Send to session** (no copy-paste) | Claude Code, with the [experimental bridge](bridges/claude-code/README.md) |
 | Without git, or with git worktrees | yes — one server shows the features of every worktree |
 
 It reads the standard Spec Kit artifacts — spec, plan, tasks, research, data model, quickstart, `contracts/`,

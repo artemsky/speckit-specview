@@ -95,9 +95,14 @@ The tick is queued, goes out with the next batch, and the agent sets `[x]` in th
 
 The button in the header shows how many items are pending.
 
-- **Copy prompt** — copies a self-contained prompt. Paste it into the agent chat. Works with every agent.
-- **Send to session** — appears when a [bridge](../bridges/claude-code/README.md) has registered a live agent
-  session; the batch starts there without copy-paste.
+- **Send to session** — the main way. The batch goes straight into the agent chat that opened the page (the
+  session named in the page's `?session=` link); if that session is gone, into another live session working in
+  the same checkout — the arrow next to the button lets you pick one. The agent picks the batch up and runs the
+  apply command as soon as it is idle. The button appears when a [bridge](../bridges/claude-code/README.md) has
+  connected a live agent session to the page; today a bridge exists for Claude Code.
+- **Copy prompt** — the fallback when no session is connected (another agent, no bridge, or the session has
+  ended). Copies a self-contained prompt; paste it into the agent chat. Works with every agent, and stays
+  available next to *Send to session*.
 
 Either way a **batch** is created (`B-YYMMDD-HHMMSS`). When the agent closes it, the batch card shows its
 summary and how many items were applied, answered and rejected.

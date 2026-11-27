@@ -49,8 +49,11 @@ node .specify/extensions/specview/scripts/specview.mjs --version
    leave it empty to accept the agent's own suggestion. *Not a problem* needs a short reason — the next review
    will not raise the finding again.
 
-5. **Send.** Press **Copy prompt** and paste it into the agent chat. The prompt names the apply command, the
-   feature and the batch, and carries every note with its file, line and quote.
+5. **Send.** Press **Send to session**: the notes go straight into the agent chat that opened the page, and the
+   agent applies them as soon as it is free. This needs the agent session to be connected to the page — today
+   Claude Code with the [bridge](../bridges/claude-code/README.md). When it is not, the button is **Copy
+   prompt**: press it and paste the prompt into the agent chat. The prompt names the apply command, the feature
+   and the batch, and carries every note with its file, line and quote.
 
 6. **Watch it land.** The agent edits the markdown and reports each item: *Applied* with links to what
    changed, *Answered*, *Question for you* (answer in the thread — it goes out with your next batch), or
