@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Team invites · SpecView interactive demo</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./workspace.css">
+    <script type="module" src="./workspace.js"></script>
+</head>
+<body data-pane="viewer">
+    <header class="workspace-bar">
+        <span class="workspace-icon" aria-hidden="true">❯_</span><b>Agent workspace</b>
+        <span class="crumb">/</span><span class="project">Team invites</span>
+        <button id="restart" title="Restore the original spec and clear this demo chat"><span aria-hidden="true">↺</span> Restart demo</button>
+    </header>
+    <nav class="mobile-nav" aria-label="Workspace panels">
+        <button data-open="viewer" aria-pressed="true">SpecView</button>
+        <button data-open="chat" aria-pressed="false">Chat</button>
+    </nav>
+    <main>
+        <aside class="chat" aria-label="Agent chat">
+            <header class="chat-head"><div class="avatar agent" aria-hidden="true">✳</div><div><h1>Claude Code</h1><span>Simulated session</span></div></header>
+            <div class="conversation">
+                <article class="message"><h2>You</h2><p>Let workspace admins invite teammates by email. Each invite needs a role, an expiry, and a way to resend or revoke it.</p></article>
+                <article class="message assistant"><h2>Claude</h2><p>I’ve prepared the Team invites spec and reviewed the implementation plan.</p>
+                    <details class="history"><summary>Session history <span>7 stages</span></summary>
+                        <ol>
+                            <li><a href="#doc=spec.md"><b>Specify</b><small>Three user stories and their requirements</small></a></li>
+                            <li><a href="#doc=spec.md&amp;b=spec:session-2026-03-03"><b>Clarify</b><small>Roles, invite ownership and rate limits</small></a></li>
+                            <li><a href="#doc=plan.md"><b>Plan</b><small>Technical decisions and supporting documents</small></a></li>
+                            <li><a href="#doc=tasks.md"><b>Tasks</b><small>Break the work into six phases</small></a></li>
+                            <li><a href="#doc=checklists/requirements.md"><b>Checklist</b><small>Review the requirements checklist</small></a></li>
+                            <li><a href="#doc=analysis.md"><b>Analyze</b><small>Trace requirements and find coverage gaps</small></a></li>
+                            <li><a href="#doc=tasks.md&amp;ref=T022"><b>Converge</b><small>Add a permission test for FR-011</small></a></li>
+                        </ol>
+                    </details>
+                </article>
+                <article class="message assistant"><h2>Claude</h2><p>FR-009 says admins are notified “quickly”. Could we make that measurable?</p>
+                    <p>Open the finding, choose <strong>Fix</strong>, then <strong>Send to session</strong> to apply the suggested one-minute limit.</p>
+                    <a class="action-link" href="#doc=spec.md&amp;ref=FR-009&amp;panel=findings">Review FR-009 <span aria-hidden="true">↗</span></a>
+                </article>
+                <div id="messages" role="log" aria-label="Chat messages" aria-live="polite"></div>
+            </div>
+            <form class="composer">
+                <label class="sr-only" for="prompt">Message the demo agent</label>
+                <textarea id="prompt" rows="2" placeholder="Message the demo agent…"></textarea>
+                <footer><code>001-team-invites</code><button type="submit" aria-label="Send message" disabled>↑</button></footer>
+            </form>
+        </aside>
+        <section class="viewer" aria-label="SpecView">
+            <p id="status" role="status">Opening Team invites…</p>
+            <iframe id="viewer" title="Interactive SpecView feature viewer"></iframe>
+        </section>
+    </main>
+</body>
+</html>

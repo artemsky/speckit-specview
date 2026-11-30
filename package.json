@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "specview \u2014 review Spec Kit features in the browser: annotate, decide on findings, send notes back to your agent",
+  "description": "specview — review Spec Kit features in the browser: annotate, decide on findings, send notes back to your agent",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "vendor": "node scripts/dev/vendor.mjs",
-    "demo": "node scripts/dev/demo.mjs"
+    "demo": "node scripts/dev/demo.mjs",
+    "demo:build": "node scripts/dev/pages.mjs"
   },
   "devDependencies": {
     "alpinejs": "3.17.5",
@@ -21,6 +22,7 @@
     "highlight.js": "11.12.0",
     "jsdom": "^30.0.1",
     "marked": "18.2.0",
+    "mermaid": "12.3.0",
     "vitest": "^4.1.10"
   }
 }

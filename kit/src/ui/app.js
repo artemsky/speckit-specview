@@ -39,6 +39,8 @@ const sanitize = (html) => DOMPurify.sanitize(html, {
     FORBID_ATTR: ['style'],
 });
 
+let source;
+let navigation;
 let MODEL = null;
 let DELTA = {};
 let spy = null;
@@ -66,9 +68,9 @@ function lineRect(range, y) {
 
 function parseRoute() {
     const m = /^\/f\/([^/]+)\/?$/.exec(location.pathname);
-    const params = new URLSearchParams(location.hash.slice(1));
+    const params = new URLSearchParams(navigation.location.hash.slice(1));
     return {
-        feature: m ? decodeURIComponent(m[1]) : null,
+        feature: source.feature ?? (m ? decodeURIComponent(m[1]) : null),
         wt: new URLSearchParams(location.search).get('wt') || 'main',
         session: new URLSearchParams(location.search).get('session'),
         doc: params.get('doc'),
@@ -85,6 +87,7 @@ function initialsOf(name) {
 
 Alpine.data('specview', () => ({
     rev: 0,
+    singleFeature: !!source.feature,
     route: parseRoute(),
     features: [],
     doc: null,
@@ -125,25 +128,19 @@ Alpine.data('specview', () => ({
         setEmbedResolver((ref) => this.embed(ref));
         this.applyTheme();
         if (!this.route.feature) {
-            this.features = await (await fetch('/api/features')).json();
+            this.features = await source.features();
             this.loading = false;
             return;
         }
         await this.load();
         this.listen();
-        this.pollSessions();
+        source.subscribe(this.route, () => this.reload(), (sessions) => { this.sessions = sessions; });
     },
 
     // ------------------------------------------------------------------ data
-    async fetchFeature() {
-        const res = await fetch(`/api/feature/${encodeURIComponent(this.route.feature)}?wt=${encodeURIComponent(this.route.wt)}`);
-        if (!res.ok) throw new Error((await res.json()).error || res.statusText);
-        return res.json();
-    },
-
     async load() {
         try {
-            MODEL = buildModel(await this.fetchFeature());
+            MODEL = buildModel(await source.featureData(this.route));
             this.initials = initialsOf(MODEL.userName);
             const known = new Set([...MODEL.docs.map((d) => d.doc), 'overview']);
             if (!this.doc || !known.has(this.doc)) this.doc = known.has(this.route.doc) ? this.route.doc : (MODEL.docs[0]?.doc || 'overview');
@@ -160,46 +157,26 @@ Alpine.data('specview', () => ({
 
     async reload() {
         try {
-            MODEL = buildModel(await this.fetchFeature());
+            MODEL = buildModel(await source.featureData(this.route));
             this.render({ keepScroll: true });
             this.syncChecks();
         } catch { /* the server is restarting; the next event retries */ }
     },
 
     async ops(list) {
-        const res = await fetch(`/api/state/${encodeURIComponent(MODEL.feature)}/ops`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ops: list }),
-        });
-        if (!res.ok) {
-            this.say(`Not saved: ${(await res.json()).error || res.statusText}`);
-            return;
+        try {
+            MODEL.state = await source.update(MODEL.feature, list);
+            this.render({ keepScroll: true });
+        } catch (error) {
+            this.say(`Not saved: ${error.message}`);
         }
-        MODEL.state = await res.json();
-        this.render({ keepScroll: true });
     },
 
     listen() {
-        let timer = null;
-        const source = new EventSource(`/api/events?feature=${encodeURIComponent(this.route.feature)}&wt=${encodeURIComponent(this.route.wt)}`);
-        source.addEventListener('change', () => {
-            clearTimeout(timer);
-            timer = setTimeout(() => this.reload(), 250);
-        });
-        window.addEventListener('hashchange', () => this.followHash());
+        navigation.addEventListener('hashchange', () => { this.closeDrawers(); this.blockFilter = null; this.followHash(); });
         document.addEventListener('keydown', (e) => this.key(e));
         document.addEventListener('selectionchange', () => { if (!this.editor.show && document.getSelection()?.isCollapsed) this.toolbar.show = false; });
         window.addEventListener('resize', () => { this.toolbar.show = false; this.pop.show = false; this.hidePeek(0); });
-    },
-
-    async pollSessions() {
-        const tick = async () => {
-            if (document.visibilityState !== 'visible') return;
-            try {
-                this.sessions = await (await fetch('/api/sessions')).json();
-            } catch { /* the server is restarting */ }
-        };
-        await tick();
-        setInterval(tick, 10_000);
     },
 
     // ------------------------------------------------------------------ rendering
@@ -354,7 +331,7 @@ Alpine.data('specview', () => ({
         this.doc = doc;
         this.blockFilter = null;
         this.outlineOpen = false;
-        history.replaceState(null, '', `#doc=${encodeURIComponent(doc)}${block ? `&b=${encodeURIComponent(block)}` : ''}`);
+        navigation.history.replaceState(null, '', `#doc=${encodeURIComponent(doc)}${block ? `&b=${encodeURIComponent(block)}` : ''}`);
         this.render();
         if (block) this.goBlock(block);
         else this.scroller.scrollTop = 0;
@@ -405,7 +382,7 @@ Alpine.data('specview', () => ({
     },
 
     followHash(initial = false) {
-        const params = new URLSearchParams(location.hash.slice(1));
+        const params = new URLSearchParams(navigation.location.hash.slice(1));
         const ref = params.get('ref');
         const block = params.get('b');
         const doc = params.get('doc');
@@ -415,6 +392,7 @@ Alpine.data('specview', () => ({
         }
         if (ref) this.goRef(ref);
         else if (block) this.goBlock(block, { flashIt: !initial });
+        if (params.get('panel') === 'findings' && ref && MODEL?.allRefs[ref]) this.showPanel('findings', MODEL.allRefs[ref].block);
     },
 
     embed(ref) {
@@ -474,7 +452,7 @@ Alpine.data('specview', () => ({
             }
             return;
         }
-        const ref = event.target.closest('a.sv-ref');
+        const ref = event.target.closest('a.sv-ref, a.sv-embed-src');
         if (ref) {
             event.preventDefault();
             this.pop.show = false;
@@ -853,18 +831,18 @@ Alpine.data('specview', () => ({
 
     async send(session = null) {
         this.sessionMenu = false;
-        const res = await fetch(`/api/send/${encodeURIComponent(MODEL.feature)}`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wt: this.route.wt, session }),
-        });
-        const body = await res.json();
-        if (!res.ok) {
-            this.say(body.problems?.length ? `Nothing to send: ${body.problems.length} ${plural(body.problems.length, 'item is', 'items are')} not ready` : 'Nothing to send');
+        let body;
+        try {
+            body = await source.send(this.route, session);
+        } catch (error) {
+            this.say(error.problems?.length ? `Nothing to send: ${error.problems.length} ${plural(error.problems.length, 'item is', 'items are')} not ready` : error.message);
             return;
         }
         MODEL.state = body.state;
-        this.render({ keepScroll: true });
+        if (body.documentsChanged) await this.reload();
+        else this.render({ keepScroll: true });
         if (session) {
-            this.say(`Batch ${body.batch} is queued for the session — the agent will pick it up when it is free`);
+            this.say(body.receipt || `Batch ${body.batch} is queued for the session — the agent will pick it up when it is free`);
             return;
         }
         this.prompt = { text: body.prompt, batch: body.batch };
@@ -904,10 +882,11 @@ Alpine.data('specview', () => ({
 
     async confirmReset() {
         this.$refs.resetDialog.close();
-        const res = await fetch(`/api/reset/${encodeURIComponent(MODEL.feature)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-        const body = await res.json();
-        if (!res.ok) {
-            this.say(`Not reset: ${body.error || res.statusText}`);
+        let body;
+        try {
+            body = await source.reset(MODEL.feature);
+        } catch (error) {
+            this.say(`Not reset: ${error.message}`);
             return;
         }
         MODEL.state = body.state;
@@ -1020,5 +999,9 @@ Alpine.data('specview', () => ({
     },
 }));
 
-window.Alpine = Alpine;
-Alpine.start();
+export function startViewer(dataSource) {
+    source = dataSource;
+    navigation = source.navigation || window;
+    window.Alpine = Alpine;
+    Alpine.start();
+}

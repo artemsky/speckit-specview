@@ -164,7 +164,9 @@ class SvEmbed extends HTMLElement {
             this.textContent = `${ref || '(no ref)'} is not in the feature's documents`;
             return;
         }
-        this.innerHTML = `${found.html}<a class="sv-embed-src" href="#ref=${encodeURIComponent(ref)}">${escapeHtml(found.label)}</a>`;
+        this.innerHTML = `${found.html}<a class="sv-embed-src" data-ref="${escapeHtml(ref)}" href="#ref=${encodeURIComponent(ref)}">${escapeHtml(found.label)}</a>`;
+        // An embedded copy must leave navigation anchors on the source document.
+        for (const anchor of this.querySelectorAll('[id^="ref-"]')) anchor.removeAttribute('id');
         rendered(this);
     }
 }

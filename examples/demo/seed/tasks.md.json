@@ -1,9 +1,9 @@
 {
   "doc": "tasks.md",
-  "tldr": "21 tasks in six phases: setup and foundation, then one phase per user story, then polish. User Story 1 is the MVP.",
+  "tldr": "22 tasks across the original six phases and a convergence follow-up: setup and foundation, then one phase per user story, then polish and the FR-011 permission test. User Story 1 is the MVP.",
   "gists": {},
   "findings": [
-    { "flag": "uncovered", "sev": "high", "at": "T016", "text": "FR-010 (audit trail) and FR-011 (members cannot see invites) have no task.", "ask": "Add tasks for the audit trail and for the permission check on the pending list." },
+    { "flag": "uncovered", "sev": "high", "at": "T016", "text": "FR-010 (audit trail) still has no task after convergence.", "ask": "Add a task for the audit trail." },
     { "flag": "untraced", "sev": "low", "at": "T020", "text": "Dashboards for send and accept rates trace to no requirement or success criterion." }
   ]
 }

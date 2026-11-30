@@ -7,7 +7,9 @@ specview is a [Spec Kit](https://github.com/github/spec-kit) extension. It turns
 to comment, decide on the problems your agent found, tick checklists — then hand the whole batch back with one
 click. The agent edits the markdown and reports, item by item, what it did.
 
-![A spec in specview: story cards, Given/When/Then scenarios, a comment in the margin and the agent's reply](docs/assets/spec.png)
+**[Live demo on GitHub Pages](https://artemsky.github.io/speckit-specview/)** · Review Team invites, send a finding to the simulated Claude Code session, and see the spec change.
+
+[![Select “quickly” in FR-009, add a comment, and send the fix to the demo agent. The updated requirement specifies a one-minute deadline.](docs/assets/review-loop.gif)](https://artemsky.github.io/speckit-specview/)
 
 No build, no `npm install`, no account, no telemetry. A local page on `127.0.0.1`, and your markdown stays the
 source of truth.

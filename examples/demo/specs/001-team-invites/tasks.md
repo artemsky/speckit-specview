@@ -72,3 +72,7 @@
 - Setup (Phase 1) and Foundational (Phase 2) block every user story.
 - User Story 1 is the MVP; User Stories 2 and 3 depend on the Invite model but not on each other.
 - Within a story: tests first, then services, then pages.
+
+## Convergence follow-up
+
+- [ ] T022 [US2] Cover FR-011 with a permission guard and a test that members cannot see the pending invites list (analysis C2).

@@ -11,7 +11,7 @@
             if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         } catch (e) { /* private window */ }
     </script>
-    <script type="module" src="/kit/src/ui/app.js"></script>
+    <script type="module" src="/kit/src/ui/start.js"></script>
 </head>
 <body x-data="specview" data-app="specview" :class="{ 'is-outline-open': outlineOpen, 'is-panel-open': panelOpen, 'sv-focus-mode': focus }">
 
@@ -48,11 +48,11 @@
     <header class="sv-header">
         <div class="sv-header-main">
             <button class="sv-iconbtn sv-show-narrow" type="button" @click="toggleOutline()" aria-label="Document outline" x-html="icon('menu')"></button>
-            <a class="sv-logo" href="/" title="All features" aria-label="All features" x-html="icon('doc')"></a>
+            <a class="sv-logo" :href="singleFeature ? '#doc=overview' : '/'" @click="if (singleFeature) { $event.preventDefault(); open('overview') }" :aria-label="singleFeature ? 'Feature overview' : 'All features'" :title="singleFeature ? 'Feature overview' : 'All features'" x-html="icon('doc')"></a>
             <div class="sv-title-block">
                 <div class="sv-title-line">
                     <span class="sv-title" x-text="route.feature" :title="route.feature"></span>
-                    <span class="sv-saved" x-show="!error" :title="`Notes, decisions and read marks are saved in .specview/${route.feature}/ in the repository root`">
+                    <span class="sv-saved" x-show="!error" :title="singleFeature ? 'Saved in this browser' : `Notes, decisions and read marks are saved in .specview/${route.feature}/ in the repository root`">
                         <span x-html="icon('check')"></span><span>Saved</span>
                     </span>
                 </div>
@@ -80,7 +80,7 @@
                 </button>
                 <template x-if="liveSessions.target">
                     <div class="sv-send" @click.outside="sessionMenu = false" @keydown.escape="sessionMenu = false">
-                        <button class="sv-btn sv-btn-primary" type="button" @click="send(liveSessions.target.id)" :disabled="!pending.total" :title="`${sessionLabel(liveSessions.target)}: the agent will pick up the batch when it is free`">
+                        <button class="sv-btn sv-btn-primary" type="button" aria-label="Send to session" @click="send(liveSessions.target.id)" :disabled="!pending.total" :title="`${sessionLabel(liveSessions.target)}: the agent will pick up the batch when it is free`">
                             <span x-html="icon('send')"></span><span class="sv-hide-phone">Send to session</span>
                         </button>
                         <template x-if="liveSessions.others.length">
@@ -120,7 +120,7 @@
             <button class="sv-tool" type="button" @click="toggleWide()" :aria-pressed="wide" :title="wide ? 'Use the normal line width' : 'Use wider lines'"><span x-html="icon('width')"></span><span class="sv-hide-phone" x-text="wide ? 'Wide' : 'Normal'"></span></button>
             <button class="sv-tool" type="button" @click="toggleFocus()" :aria-pressed="focus" title="Focus mode: one block at a time (f, j/k)"><span x-html="icon('focus')"></span><span class="sv-hide-phone">Focus</span></button>
             <button class="sv-tool" type="button" @click="readAll()" title="Mark the whole document as read"><span x-html="icon('check')"></span><span class="sv-hide-phone">Mark all as read</span></button>
-            <button class="sv-tool" type="button" @click="openReset()" title="Reset my work on this feature: notes, decisions, read marks (a backup is kept)"><span x-html="icon('delete')"></span><span class="sv-hide-phone">Reset my work</span></button>
+            <button class="sv-tool" type="button" x-show="!singleFeature" @click="openReset()" title="Reset my work on this feature: notes, decisions, read marks (a backup is kept)"><span x-html="icon('delete')"></span><span class="sv-hide-phone">Reset my work</span></button>
             <span class="sv-toolbar-spacer"></span>
             <span class="sv-toolbar-meta" x-text="meta"></span>
         </div>
@@ -128,7 +128,7 @@
 
     <div class="sv-body">
         <aside class="sv-outline" aria-label="Document outline">
-            <a class="sv-back" href="/"><span x-html="icon('back')"></span>All features</a>
+            <a class="sv-back" x-show="!singleFeature" href="/"><span x-html="icon('back')"></span>All features</a>
             <h2 class="sv-outline-title" x-text="docTitle"></h2>
             <nav class="sv-tree">
                 <template x-for="c in tree" :key="c.id">
@@ -197,7 +197,7 @@
             <template x-if="doneBatch">
                 <div class="sv-done" role="status">
                     <div>
-                        <strong x-text="`${doneBatch.id} applied`"></strong>
+                        <strong x-text="`${doneBatch.id} ${singleFeature ? 'reviewed' : 'applied'}`"></strong>
                         <span class="sv-card-time" x-text="`${ago(doneBatch.at)} · applied ${doneBatch.applied} · answered ${doneBatch.answered}${doneBatch.asked ? ` · questions for you ${doneBatch.asked}` : ''} · rejected ${doneBatch.rejected}`"></span>
                         <p x-text="doneBatch.summary"></p>
                     </div>
